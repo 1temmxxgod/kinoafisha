@@ -9,7 +9,7 @@
     "date": "2026-12-15",
     "time": "19:30",
     "description": "Эпическая история о путешествии через червоточину в поисках нового дома для человечества.",
-    "image": "poster1.png",
+    "image": "img/interstellar.jpg",
     "trailer": "https://www.youtube.com/embed/zSWdZVtXT7E"
   },
   {
@@ -22,7 +22,7 @@
     "date": "2026-12-16",
     "time": "18:00",
     "description": "Продолжение саги о Поле Атрейдесе и его пути к мести и власти на планете Арракис.",
-    "image": "poster2.png",
+    "image": "img/dune2.jpg",
     "trailer": "https://www.youtube.com/embed/Way9Dexny3w"
   },
   {
@@ -35,7 +35,7 @@
     "date": "2026-12-17",
     "time": "20:00",
     "description": "Биографический фильм о создателе атомной бомбы Роберте Оппенгеймере.",
-    "image": "poster3.png",
+    "image": "img/openheimer.jpg",
     "trailer": "https://www.youtube.com/embed/uYPbbksJxIg"
   },
   {
@@ -48,7 +48,7 @@
     "date": "2026-12-15",
     "time": "16:45",
     "description": "Приключения Барби в реальном мире после того, как она покидает Барбиленд.",
-    "image": "poster4.png",
+    "image": "img/barby.jpg",
     "trailer": "https://www.youtube.com/embed/pBk4NYhWNMM"
   },
   {
@@ -61,7 +61,7 @@
     "date": "2026-12-18",
     "time": "15:30",
     "description": "Майлз Моралес путешествует по мультивселенной и встречает других Человеков-пауков.",
-    "image": "poster5.png",
+    "image": "img/spider-man.jpg",
     "trailer": "https://www.youtube.com/embed/shW9i6k8cB0"
   },
   {
@@ -74,7 +74,7 @@
     "date": "2026-12-19",
     "time": "21:15",
     "description": "Итан Хант и его команда сталкиваются с самой опасной миссией в своей карьере.",
-    "image": "poster6.png",
+    "image": "img/mis.jpg",
     "trailer": "https://www.youtube.com/embed/avz06PDqDbM"
   },
   {
@@ -87,7 +87,7 @@
     "date": "2026-12-16",
     "time": "22:00",
     "description": "Группа исследователей обнаруживает древнее чудовище в глубинах океана.",
-    "image": "poster7.png",
+    "image": "img/kraken.jpg",
     "trailer": "https://www.youtube.com/embed/dQw4w9WgXcQ"
   },
   {
@@ -100,7 +100,7 @@
     "date": "2026-12-20",
     "time": "12:00",
     "description": "Животные снова собираются на большой музыкальный конкурс.",
-    "image": "poster8.png",
+    "image": "img/zvery.jpg",
     "trailer": "https://www.youtube.com/embed/bLtqa_h9l5E"
   }
 ]

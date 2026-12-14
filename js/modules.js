@@ -9,14 +9,14 @@ let savedFilters = { search: '', category: '', rating: '' };
 
 // Загрузка данных
 const FALLBACK = [
-  { id: 1, title: "Интерстеллар", category: "Фантастика", rating: 4.8, reviewsCount: 1240, price: 450, date: "2026-12-15", time: "19:30", description: "Эпическая история о путешествии через червоточину." },
-  { id: 2, title: "Дюна: Часть вторая", category: "Фантастика", rating: 4.7, reviewsCount: 980, price: 500, date: "2026-12-16", time: "18:00", description: "Продолжение саги о Поле Атрейдесе." },
-  { id: 3, title: "Оппенгеймер", category: "Драма", rating: 4.6, reviewsCount: 2100, price: 400, date: "2026-12-17", time: "20:00", description: "Биографический фильм о создателе атомной бомбы." },
-  { id: 4, title: "Барби", category: "Комедия", rating: 4.2, reviewsCount: 1560, price: 380, date: "2026-12-15", time: "16:45", description: "Приключения Барби в реальном мире." },
-  { id: 5, title: "Человек-паук: Паутина вселенных", category: "Мультфильм", rating: 4.9, reviewsCount: 1890, price: 420, date: "2026-12-18", time: "15:30", description: "Майлз Моралес путешествует по мультивселенной." },
-  { id: 6, title: "Миссия невыполнима", category: "Боевик", rating: 4.5, reviewsCount: 1120, price: 480, date: "2026-12-19", time: "21:15", description: "Итан Хант и его команда на опасной миссии." },
-  { id: 7, title: "Кракен", category: "Ужасы", rating: 3.9, reviewsCount: 450, price: 350, date: "2026-12-16", time: "22:00", description: "Древнее чудовище в глубинах океана." },
-  { id: 8, title: "Зверопой 2", category: "Мультфильм", rating: 4.3, reviewsCount: 780, price: 360, date: "2026-12-20", time: "12:00", description: "Животные снова на музыкальном конкурсе." }
+  { id: 1, title: "Интерстеллар", category: "Фантастика", rating: 4.8, reviewsCount: 1240, price: 450, date: "2026-12-15", time: "19:30", description: "Эпическая история о путешествии через червоточину.", image: "img/interstellar.jpg" },
+  { id: 2, title: "Дюна: Часть вторая", category: "Фантастика", rating: 4.7, reviewsCount: 980, price: 500, date: "2026-12-16", time: "18:00", description: "Продолжение саги о Поле Атрейдесе.", image: "img/dune2.jpg" },
+  { id: 3, title: "Оппенгеймер", category: "Драма", rating: 4.6, reviewsCount: 2100, price: 400, date: "2026-12-17", time: "20:00", description: "Биографический фильм о создателе атомной бомбы.", image: "img/openheimer.jpg" },
+  { id: 4, title: "Барби", category: "Комедия", rating: 4.2, reviewsCount: 1560, price: 380, date: "2026-12-15", time: "16:45", description: "Приключения Барби в реальном мире.", image: "img/barby.jpg" },
+  { id: 5, title: "Человек-паук: Паутина вселенных", category: "Мультфильм", rating: 4.9, reviewsCount: 1890, price: 420, date: "2026-12-18", time: "15:30", description: "Майлз Моралес путешествует по мультивселенной.", image: "img/spider-man.jpg" },
+  { id: 6, title: "Миссия невыполнима", category: "Боевик", rating: 4.5, reviewsCount: 1120, price: 480, date: "2026-12-19", time: "21:15", description: "Итан Хант и его команда на опасной миссии.", image: "img/mis.jpg" },
+  { id: 7, title: "Кракен", category: "Ужасы", rating: 3.9, reviewsCount: 450, price: 350, date: "2026-12-16", time: "22:00", description: "Древнее чудовище в глубинах океана.", image: "img/kraken.jpg" },
+  { id: 8, title: "Зверопой 2", category: "Мультфильм", rating: 4.3, reviewsCount: 780, price: 360, date: "2026-12-20", time: "12:00", description: "Животные снова на музыкальном конкурсе.", image: "img/zvery.jpg" }
 ];
 
 fetch('data/items.json')
@@ -110,9 +110,10 @@ function renderSearch() {
   savedFilters = { search: q, category: cat, rating: minRating.value };
 
   const filtered = movies.filter(m => {
+    const stats = movieStats(m, reviews);
     const matchQ = !q || m.title.toLowerCase().includes(q);
     const matchCat = !cat || m.category === cat;
-    const matchR = m.rating >= rating;
+    const matchR = parseFloat(stats.rating) >= rating;
     return matchQ && matchCat && matchR;
   });
 
@@ -125,16 +126,19 @@ function renderSearch() {
     return;
   }
   empty.classList.add('hidden');
-  results.innerHTML = filtered.map(m => `
+  results.innerHTML = filtered.map(m => {
+    const stats = movieStats(m, reviews);
+    return `
     <div class="movie-card" data-id="${m.id}">
-      <div class="movie-poster">${m.title.slice(0, 10)}</div>
+      ${posterHtml(m)}
       <div class="movie-info">
-        <h3>${m.title}</h3>
-        <div class="movie-meta">${m.category} · ★ ${m.rating} · ${m.price} ₽</div>
+        <h3>${escapeHtml(m.title)}</h3>
+        <div class="movie-meta">${escapeHtml(m.category)} · ★ ${stats.rating} (${stats.count}) · ${m.price} ₽</div>
         <div class="movie-meta">${m.date} ${m.time || ''}</div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   results.querySelectorAll('.movie-card').forEach(card => {
     card.addEventListener('click', () => {
@@ -169,20 +173,14 @@ function showCard() {
   const m = currentMovie;
   const similar = movies.filter(x => x.category === m.category && x.id !== m.id).slice(0, 2);
 
-  // отзывы по этому фильму из localStorage
   reviews = JSON.parse(localStorage.getItem('kino_reviews') || '[]');
-  const movieReviews = reviews.filter(r => r.movieId === m.id && r.status === 'published');
-  let rating = m.rating;
-  if (movieReviews.length) {
-    const sum = movieReviews.reduce((a, r) => a + r.score, 0);
-    rating = ((m.rating * m.reviewsCount + sum) / (m.reviewsCount + movieReviews.length)).toFixed(1);
-  }
+  const stats = movieStats(m, reviews);
 
-  const reviewsHtml = movieReviews.length
-    ? movieReviews.map(r => `
+  const reviewsHtml = stats.list.length
+    ? stats.list.map(r => `
         <div class="review-item">
-          <div class="stars">${'★'.repeat(r.score)}${'☆'.repeat(5 - r.score)}</div>
-          <p class="mt-1">${r.text}</p>
+          <div class="stars">${starRow(r.score)}</div>
+          <p class="mt-1">${escapeHtml(r.text)}</p>
           <p class="text-muted" style="font-size:12px;">${new Date(r.date).toLocaleDateString('ru')}</p>
         </div>
       `).join('')
@@ -190,10 +188,10 @@ function showCard() {
 
   document.getElementById('cardDetail').innerHTML = `
     <div class="card">
-      <div class="movie-poster" style="width:100%;height:180px;margin-bottom:12px;">${m.title}</div>
-      <h2>${m.title}</h2>
-      <p class="text-muted">${m.category} · ★ ${rating} (${m.reviewsCount + movieReviews.length} отзывов)</p>
-      <p class="mt-2">${m.description}</p>
+      ${posterHtml(m, 'movie-poster-hero')}
+      <h2>${escapeHtml(m.title)}</h2>
+      <p class="text-muted">${escapeHtml(m.category)} · ★ ${stats.rating} (${stats.count} отзывов)</p>
+      <p class="mt-2">${escapeHtml(m.description)}</p>
       <p class="mt-2 fw-bold">${m.price} ₽ · ${m.date} ${m.time || ''}</p>
       <div class="flex gap-2 mt-3">
         <button class="btn btn-primary" id="goBooking" style="flex:1;">Забронировать</button>
@@ -204,19 +202,26 @@ function showCard() {
     <div id="cardReviews">${reviewsHtml}</div>
     <h3 class="mt-4 mb-2">Похожие</h3>
     <div class="movie-list">
-      ${similar.map(s => `
+      ${similar.map(s => {
+        const sim = movieStats(s, reviews);
+        return `
         <div class="movie-card" data-id="${s.id}">
-          <div class="movie-poster">${s.title.slice(0,8)}</div>
+          ${posterHtml(s)}
           <div class="movie-info">
-            <h3>${s.title}</h3>
-            <div class="movie-meta">★ ${s.rating} · ${s.price} ₽</div>
+            <h3>${escapeHtml(s.title)}</h3>
+            <div class="movie-meta">★ ${sim.rating} (${sim.count}) · ${s.price} ₽</div>
           </div>
         </div>
-      `).join('') || '<p class="text-muted">Нет похожих</p>'}
+      `;
+      }).join('') || '<p class="text-muted">Нет похожих</p>'}
     </div>
   `;
 
-  document.getElementById('goReview').addEventListener('click', () => switchTab('reviews'));
+  document.getElementById('goReview').addEventListener('click', () => {
+    const reviewSel = document.getElementById('reviewMovie');
+    if (reviewSel) reviewSel.value = String(m.id);
+    switchTab('reviews');
+  });
   document.getElementById('goBooking').addEventListener('click', () => {
     const sel = document.getElementById('bookMovie');
     if (sel) sel.value = m.id;
@@ -242,8 +247,14 @@ document.getElementById('backToSearch').addEventListener('click', () => {
 
 // ===== Бронирование =====
 function populateMovieSelect() {
+  const options = movies.map(m => `<option value="${m.id}">${escapeHtml(m.title)} — ${m.price} ₽</option>`).join('');
   const sel = document.getElementById('bookMovie');
-  sel.innerHTML = movies.map(m => `<option value="${m.id}">${m.title} — ${m.price} ₽</option>`).join('');
+  sel.innerHTML = options;
+  const reviewSel = document.getElementById('reviewMovie');
+  if (reviewSel) {
+    reviewSel.innerHTML = movies.map(m => `<option value="${m.id}">${escapeHtml(m.title)}</option>`).join('');
+    if (currentMovie) reviewSel.value = String(currentMovie.id);
+  }
 }
 
 let bookingData = {};
@@ -385,13 +396,17 @@ function renderReviews() {
     list.innerHTML = '<p class="text-muted">Пока нет отзывов</p>';
     return;
   }
-  list.innerHTML = published.map(r => `
+  list.innerHTML = published.map(r => {
+    const movie = movies.find(m => m.id === Number(r.movieId));
+    return `
     <div class="review-item">
-      <div class="stars">${'★'.repeat(r.score)}${'☆'.repeat(5 - r.score)}</div>
-      <p class="mt-1">${r.text}</p>
+      <div class="fw-bold">${movie ? escapeHtml(movie.title) : 'Фильм'}</div>
+      <div class="stars">${starRow(r.score)}</div>
+      <p class="mt-1">${escapeHtml(r.text)}</p>
       <p class="text-muted" style="font-size:12px;">${new Date(r.date).toLocaleDateString('ru')}</p>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 function updateAvgRating() {
@@ -410,34 +425,31 @@ function updateAvgRating() {
 document.getElementById('submitReview').addEventListener('click', () => {
   const score = +document.getElementById('reviewScore').value;
   const text = document.getElementById('reviewText').value.trim();
-  if (text.length < 5) {
-    // на модерацию
-    reviews.unshift({
-      id: Date.now(),
-      score,
-      text,
-      status: 'moderation',
-      date: new Date().toISOString(),
-      movieId: currentMovie?.id || 0
-    });
-    localStorage.setItem('kino_reviews', JSON.stringify(reviews));
-    alert('Отзыв отправлен на модерацию (слишком короткий)');
-    document.getElementById('reviewText').value = '';
+  const movieId = +document.getElementById('reviewMovie').value;
+  const movie = movies.find(m => m.id === movieId);
+  if (!movie) {
+    alert('Выберите фильм');
     return;
   }
-  reviews.unshift({
+  const review = {
     id: Date.now(),
     score,
     text,
-    status: 'published',
     date: new Date().toISOString(),
-    movieId: currentMovie?.id || 0
-  });
+    movieId: movie.id,
+    status: text.length < 5 ? 'moderation' : 'published'
+  };
+  reviews.unshift(review);
   localStorage.setItem('kino_reviews', JSON.stringify(reviews));
   document.getElementById('reviewText').value = '';
+  if (review.status === 'moderation') {
+    alert('Отзыв отправлен на модерацию (слишком короткий)');
+    return;
+  }
   renderReviews();
   updateAvgRating();
-  if (currentMovie) showCard(); // обновить рейтинг в карточке
+  renderSearch();
+  if (currentMovie && currentMovie.id === movie.id) showCard();
 });
 
 // ===== API =====

@@ -1,13 +1,13 @@
 // Главное приложение Киноафиша
 const FALLBACK_MOVIES = [
-  { id: 1, title: "Интерстеллар", category: "Фантастика", rating: 4.8, reviewsCount: 1240, price: 450, date: "2026-12-15", time: "19:30", description: "Эпическая история о путешествии через червоточину." },
-  { id: 2, title: "Дюна: Часть вторая", category: "Фантастика", rating: 4.7, reviewsCount: 980, price: 500, date: "2026-12-16", time: "18:00", description: "Продолжение саги о Поле Атрейдесе." },
-  { id: 3, title: "Оппенгеймер", category: "Драма", rating: 4.6, reviewsCount: 2100, price: 400, date: "2026-12-17", time: "20:00", description: "Биографический фильм о создателе атомной бомбы." },
-  { id: 4, title: "Барби", category: "Комедия", rating: 4.2, reviewsCount: 1560, price: 380, date: "2026-12-15", time: "16:45", description: "Приключения Барби в реальном мире." },
-  { id: 5, title: "Человек-паук: Паутина вселенных", category: "Мультфильм", rating: 4.9, reviewsCount: 1890, price: 420, date: "2026-12-18", time: "15:30", description: "Майлз Моралес путешествует по мультивселенной." },
-  { id: 6, title: "Миссия невыполнима", category: "Боевик", rating: 4.5, reviewsCount: 1120, price: 480, date: "2026-12-19", time: "21:15", description: "Итан Хант и его команда на опасной миссии." },
-  { id: 7, title: "Кракен", category: "Ужасы", rating: 3.9, reviewsCount: 450, price: 350, date: "2026-12-16", time: "22:00", description: "Древнее чудовище в глубинах океана." },
-  { id: 8, title: "Зверопой 2", category: "Мультфильм", rating: 4.3, reviewsCount: 780, price: 360, date: "2026-12-20", time: "12:00", description: "Животные снова на музыкальном конкурсе." }
+  { id: 1, title: "Интерстеллар", category: "Фантастика", rating: 4.8, reviewsCount: 1240, price: 450, date: "2026-12-15", time: "19:30", description: "Эпическая история о путешествии через червоточину.", image: "img/interstellar.jpg" },
+  { id: 2, title: "Дюна: Часть вторая", category: "Фантастика", rating: 4.7, reviewsCount: 980, price: 500, date: "2026-12-16", time: "18:00", description: "Продолжение саги о Поле Атрейдесе.", image: "img/dune2.jpg" },
+  { id: 3, title: "Оппенгеймер", category: "Драма", rating: 4.6, reviewsCount: 2100, price: 400, date: "2026-12-17", time: "20:00", description: "Биографический фильм о создателе атомной бомбы.", image: "img/openheimer.jpg" },
+  { id: 4, title: "Барби", category: "Комедия", rating: 4.2, reviewsCount: 1560, price: 380, date: "2026-12-15", time: "16:45", description: "Приключения Барби в реальном мире.", image: "img/barby.jpg" },
+  { id: 5, title: "Человек-паук: Паутина вселенных", category: "Мультфильм", rating: 4.9, reviewsCount: 1890, price: 420, date: "2026-12-18", time: "15:30", description: "Майлз Моралес путешествует по мультивселенной.", image: "img/spider-man.jpg" },
+  { id: 6, title: "Миссия невыполнима", category: "Боевик", rating: 4.5, reviewsCount: 1120, price: 480, date: "2026-12-19", time: "21:15", description: "Итан Хант и его команда на опасной миссии.", image: "img/mis.jpg" },
+  { id: 7, title: "Кракен", category: "Ужасы", rating: 3.9, reviewsCount: 450, price: 350, date: "2026-12-16", time: "22:00", description: "Древнее чудовище в глубинах океана.", image: "img/kraken.jpg" },
+  { id: 8, title: "Зверопой 2", category: "Мультфильм", rating: 4.3, reviewsCount: 780, price: 360, date: "2026-12-20", time: "12:00", description: "Животные снова на музыкальном конкурсе.", image: "img/zvery.jpg" }
 ];
 
 let movies = [];
@@ -126,16 +126,19 @@ function renderCatalog() {
   empty.classList.add('hidden');
 
   const slice = movies.slice(0, displayedCount);
-  list.innerHTML = slice.map(m => `
+  list.innerHTML = slice.map(m => {
+    const stats = movieStats(m);
+    return `
     <div class="movie-card" data-id="${m.id}">
-      <div class="movie-poster">${m.title.substring(0, 12)}</div>
+      ${posterHtml(m)}
       <div class="movie-info">
-        <h3>${m.title}</h3>
-        <div class="movie-meta">★ ${m.rating} · ${m.price} ₽</div>
+        <h3>${escapeHtml(m.title)}</h3>
+        <div class="movie-meta">★ ${stats.rating} (${stats.count}) · ${m.price} ₽</div>
         <div class="movie-meta">${m.date} ${m.time || ''}</div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   list.querySelectorAll('.movie-card').forEach(card => {
     card.addEventListener('click', () => goToBooking(card.dataset.id));
@@ -260,15 +263,18 @@ function renderMainSearch() {
     return;
   }
   empty.classList.add('hidden');
-  results.innerHTML = filtered.map(m => `
+  results.innerHTML = filtered.map(m => {
+    const stats = movieStats(m);
+    return `
     <div class="movie-card" data-id="${m.id}">
-      <div class="movie-poster">${m.title.substring(0, 10)}</div>
+      ${posterHtml(m)}
       <div class="movie-info">
-        <h3>${m.title}</h3>
-        <div class="movie-meta">★ ${m.rating} · ${m.category} · ${m.price} ₽</div>
+        <h3>${escapeHtml(m.title)}</h3>
+        <div class="movie-meta">★ ${stats.rating} (${stats.count}) · ${escapeHtml(m.category)} · ${m.price} ₽</div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   results.querySelectorAll('.movie-card').forEach(card => {
     card.addEventListener('click', () => goToBooking(card.dataset.id));

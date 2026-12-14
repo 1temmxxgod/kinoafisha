@@ -577,7 +577,7 @@ function spawnTicket() {
   tickets.push({
     x: 20 + Math.random() * 320,
     y: -30,
-    speed: 1.5 + Math.random() * 2 + score * 0.05
+    speed: (1.5 + Math.random() * 2 + score * 0.05) * 0.5
   });
 }
 
