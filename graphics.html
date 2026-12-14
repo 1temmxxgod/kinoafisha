@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Киноафиша — Графика и анимация</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { padding-bottom: 40px; }
+    .header {
+      background: var(--bg-card);
+      padding: 16px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header h1 { font-size: 1.4rem; color: var(--primary); }
+    .header a { font-size: 14px; margin-top: 8px; display: inline-block; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .counter { font-size: 2rem; font-weight: 700; color: var(--primary); }
+    #particles-canvas, #waves-canvas, #generator-canvas {
+      width: 100%;
+      max-width: 400px;
+      height: 250px;
+    }
+    #physics-canvas { width: 100%; max-width: 400px; height: 300px; }
+    .splash-screen {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      height: 280px;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 0 auto;
+    }
+    .splash-scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.8s;
+      padding: 20px;
+      text-align: center;
+    }
+    .splash-scene.active { opacity: 1; }
+    .game-area {
+      width: 100%;
+      max-width: 360px;
+      height: 400px;
+      background: #111;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      margin: 0 auto;
+      touch-action: none;
+    }
+    .game-player {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      transition: left 0.15s, top 0.15s;
+    }
+    .game-ticket {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      background: var(--warning);
+      border-radius: 4px;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .game-ui {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      color: #fff;
+      font-weight: 600;
+      z-index: 5;
+    }
+    .game-menu, .game-over {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Киноафиша — Графика и анимация</h1>
+    <a href="index.html">← Главная</a> · <a href="modules.html">Модули</a>
+  </div>
+
+  <div class="container">
+    <!-- Блок 1. Анимированные элементы интерфейса -->
+    <section class="section" id="block1">
+      <h2>1. Анимированные элементы интерфейса</h2>
+      <div class="controls">
+        <button class="anim-btn" id="btn1">Смотреть трейлер</button>
+        <button class="anim-btn" id="btn2" style="background: linear-gradient(135deg, #46d369, #2a9d4a);">Купить билет</button>
+        <button class="anim-btn" id="btn3" style="background: linear-gradient(135deg, #f5c518, #d4a017); color:#000;">В избранное</button>
+      </div>
+      <div class="mt-3">
+        <p class="mb-2 text-muted">Прогресс загрузки трейлера:</p>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <button class="btn btn-secondary mt-2" id="startProgress">Запустить прогресс</button>
+      </div>
+      <div class="mt-4">
+        <span class="tooltip-wrap">
+          <button class="btn btn-ghost" aria-label="Информация о сеансе">ℹ️ Инфо</button>
+          <span class="tooltip">Сеанс начинается в 19:30, зал 3</span>
+        </span>
+      </div>
+      <div class="mt-4">
+        <button class="btn btn-primary" id="toggleCard">Показать / скрыть карточку</button>
+        <div class="card fade-card mt-3" id="fadeCard" style="max-width:300px;">
+          <h3>Интерстеллар</h3>
+          <p class="text-muted">Рейтинг 4.8 · 19:30</p>
+          <p>Эпическая фантастика Кристофера Нолана.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Блок 2. Анимированные диаграммы -->
+    <section class="section" id="block2">
+      <h2>2. Анимированные диаграммы</h2>
+      <div class="controls">
+        <button class="btn btn-primary" id="refreshCharts">Обновить данные</button>
+      </div>
+      <div class="counter text-center mt-3" id="chartCounter">0</div>
+      <p class="text-center text-muted mb-3">Средний рейтинг фильмов</p>
+      <div class="canvas-wrap">
+        <canvas id="barChart" width="360" height="200"></canvas>
+      </div>
+      <div class="canvas-wrap mt-3">
+        <canvas id="pieChart" width="360" height="220"></canvas>
+      </div>
+      <div class="canvas-wrap mt-3">
+        <canvas id="lineChart" width="360" height="200"></canvas>
+      </div>
+    </section>
+
+    <!-- Блок 3. Физическая анимация -->
+    <section class="section" id="block3">
+      <h2>3. Физическая анимация</h2>
+      <p class="text-muted mb-2">Падающий шарик и маятник с затуханием</p>
+      <div class="canvas-wrap">
+        <canvas id="physics-canvas" width="360" height="300"></canvas>
+      </div>
+      <button class="btn btn-secondary mt-2" id="resetPhysics">Сбросить</button>
+    </section>
+
+    <!-- Блок 4. Частицы и процедурная графика -->
+    <section class="section" id="block4">
+      <h2>4. Частицы и процедурная графика</h2>
+      <div class="controls">
+        <select id="particleMode">
+          <option value="rain">Дождь</option>
+          <option value="snow">Снег</option>
+          <option value="fireworks">Салют</option>
+        </select>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="particles-canvas" width="360" height="250"></canvas>
+      </div>
+      <p class="text-muted mt-3 mb-2">Процедурный фон — волны</p>
+      <div class="canvas-wrap">
+        <canvas id="waves-canvas" width="360" height="180"></canvas>
+      </div>
+    </section>
+
+    <!-- Блок 5. Генератор изображений -->
+    <section class="section" id="block5">
+      <h2>5. Генератор изображений (постеры)</h2>
+      <div class="controls">
+        <select id="paletteSelect">
+          <option value="cinema">Кино (красный/чёрный)</option>
+          <option value="neon">Неон</option>
+          <option value="warm">Тёплый</option>
+          <option value="cool">Холодный</option>
+        </select>
+        <input type="number" id="seedInput" value="42" placeholder="Seed" style="width:100px;">
+        <button class="btn btn-primary" id="generateBtn">Сгенерировать</button>
+        <button class="btn btn-secondary" id="downloadBtn">Скачать PNG</button>
+      </div>
+      <div class="canvas-wrap mt-3">
+        <canvas id="generator-canvas" width="300" height="420"></canvas>
+      </div>
+    </section>
+
+    <!-- Блок 6. Анимированная заставка -->
+    <section class="section" id="block6">
+      <h2>6. Анимированная заставка</h2>
+      <div class="splash-screen" id="splashScreen">
+        <div class="splash-scene active" data-scene="0">
+          <div style="font-size:2.2rem;font-weight:800;color:#e50914;">КИНОАФИША</div>
+          <p style="margin-top:12px;color:#aaa;">Твой гид по кино</p>
+        </div>
+        <div class="splash-scene" data-scene="1">
+          <div style="font-size:1.6rem;font-weight:700;">Актуальные сеансы</div>
+          <p style="margin-top:10px;color:#aaa;">Все кинотеатры города в одном месте</p>
+        </div>
+        <div class="splash-scene" data-scene="2">
+          <div style="font-size:1.6rem;font-weight:700;">Быстрое бронирование</div>
+          <p style="margin-top:10px;color:#aaa;">Выбери место и оплати за минуту</p>
+        </div>
+        <div class="splash-scene" data-scene="3">
+          <div style="font-size:1.6rem;font-weight:700;">Отзывы зрителей</div>
+          <p style="margin-top:10px;color:#aaa;">Реальные оценки и комментарии</p>
+        </div>
+        <div class="splash-scene" data-scene="4">
+          <button class="btn btn-primary" style="font-size:1.1rem;padding:14px 32px;" id="splashStart">Начать</button>
+        </div>
+      </div>
+      <button class="btn btn-secondary mt-3" id="replaySplash">Проиграть заново</button>
+    </section>
+
+    <!-- Блок 7. Мини-игра -->
+    <section class="section" id="block7">
+      <h2>7. Мини-игра «Собери билеты»</h2>
+      <div class="game-area" id="gameArea">
+        <div class="game-ui">
+          <span>Счёт: <span id="gameScore">0</span></span>
+          <span>Жизни: <span id="gameLives">3</span></span>
+        </div>
+        <div class="game-player" id="gamePlayer">🎟</div>
+        <div class="game-menu" id="gameMenu">
+          <h3 style="margin-bottom:12px;">Собери билеты</h3>
+          <p class="text-muted mb-3">Лови падающие билеты, не дай им упасть</p>
+          <button class="btn btn-primary" id="startGame">Играть</button>
+        </div>
+        <div class="game-over hidden" id="gameOver">
+          <h3>Игра окончена</h3>
+          <p class="mt-2">Твой счёт: <span id="finalScore">0</span></p>
+          <button class="btn btn-primary mt-3" id="restartGame">Ещё раз</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/graphics.js"></script>
+</body>
+</html>

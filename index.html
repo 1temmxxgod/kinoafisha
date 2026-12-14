@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#e50914">
+  <meta name="description" content="Киноафиша — расписание фильмов, бронирование билетов">
+  <title>Киноафиша</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    .page { display: none; padding-bottom: 70px; min-height: 100vh; }
+    .page.active { display: block; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .chip {
+      padding: 8px 14px;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .suggestions {
+      background: var(--bg-card);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 4px;
+      box-shadow: var(--shadow);
+    }
+    .suggestion-item {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .suggestion-item:hover, .suggestion-item:focus {
+      background: rgba(229,9,20,0.1);
+    }
+    .settings-group {
+      background: var(--bg-card);
+      border-radius: 12px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .settings-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      min-height: 52px;
+    }
+    .settings-item:last-child { border-bottom: none; }
+    .toggle {
+      width: 50px;
+      height: 28px;
+      background: #444;
+      border-radius: 14px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle.on { background: var(--primary); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      background: #fff;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s;
+    }
+    .toggle.on::after { transform: translateX(22px); }
+    .skeleton-card {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .skeleton-poster { width: 90px; height: 130px; border-radius: 8px; }
+    .skeleton-lines { flex: 1; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+    .skeleton-line { height: 14px; border-radius: 4px; }
+    .skeleton-line.short { width: 60%; }
+  </style>
+</head>
+<body>
+  <!-- Splash -->
+  <div class="splash" id="splash">
+    <div class="splash-logo">КИНОАФИША</div>
+    <p style="margin-top:12px;color:#888;">Загрузка...</p>
+  </div>
+
+  <!-- Онбординг -->
+  <div class="onboarding" id="onboarding">
+    <div class="onboarding-slide active" data-slide="0">
+      <div style="font-size:3rem;margin-bottom:16px;">🎬</div>
+      <h2>Актуальные сеансы</h2>
+      <p>Все кинотеатры города в одном приложении. Расписание обновляется каждый день.</p>
+      <button class="btn btn-primary" data-next>Далее</button>
+      <button class="btn btn-ghost mt-2" data-skip>Пропустить</button>
+    </div>
+    <div class="onboarding-slide" data-slide="1">
+      <div style="font-size:3rem;margin-bottom:16px;">🎫</div>
+      <h2>Быстрое бронирование</h2>
+      <p>Выберите фильм, место и оплатите билет за пару минут. Без очередей.</p>
+      <button class="btn btn-primary" data-next>Далее</button>
+      <button class="btn btn-ghost mt-2" data-skip>Пропустить</button>
+    </div>
+    <div class="onboarding-slide" data-slide="2">
+      <div style="font-size:3rem;margin-bottom:16px;">⭐</div>
+      <h2>Отзывы и рейтинги</h2>
+      <p>Читайте реальные отзывы зрителей и делитесь своими впечатлениями.</p>
+      <label style="display:flex;align-items:center;gap:10px;margin:20px 0;font-size:14px;">
+        <input type="checkbox" id="agreeCheck">
+        Согласен на обработку данных
+      </label>
+      <button class="btn btn-primary" id="startApp" disabled>Начать</button>
+    </div>
+  </div>
+
+  <!-- Основное приложение -->
+  <div id="app" class="hidden">
+    <!-- Каталог -->
+    <div class="page active" id="page-catalog">
+      <div style="padding:16px 16px 0;">
+        <h1 style="font-size:1.5rem;">Каталог</h1>
+        <div class="flex gap-2 mt-3">
+          <button class="btn btn-secondary" id="refreshList" style="flex:1;">Обновить</button>
+          <button class="btn btn-secondary" id="loadMore" style="flex:1;">Загрузить ещё</button>
+        </div>
+      </div>
+      <div class="container" id="catalogList"></div>
+      <div id="catalogEmpty" class="empty-state hidden">
+        <p>Список пуст</p>
+        <button class="btn btn-primary mt-3" id="retryCatalog">Повторить</button>
+      </div>
+      <div id="catalogError" class="empty-state hidden">
+        <p>Ошибка загрузки</p>
+        <button class="btn btn-primary mt-3" id="retryCatalogErr">Повторить</button>
+      </div>
+    </div>
+
+    <!-- Поиск -->
+    <div class="page" id="page-search">
+      <div class="container">
+        <h1 style="font-size:1.5rem;margin-bottom:12px;">Поиск</h1>
+        <input type="search" id="mainSearch" placeholder="Название фильма..." autocomplete="off">
+        <div id="suggestions" class="suggestions hidden"></div>
+        <div class="chips" id="filterChips">
+          <span class="chip active" data-cat="">Все</span>
+          <span class="chip" data-cat="Фантастика">Фантастика</span>
+          <span class="chip" data-cat="Драма">Драма</span>
+          <span class="chip" data-cat="Комедия">Комедия</span>
+          <span class="chip" data-cat="Мультфильм">Мультфильм</span>
+        </div>
+        <div id="searchHistory" class="mb-3"></div>
+        <div id="mainSearchResults" class="movie-list"></div>
+        <div id="mainSearchEmpty" class="empty-state hidden">
+          <p>Ничего не найдено</p>
+          <button class="btn btn-primary mt-3" id="clearSearch">Сбросить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Мои записи -->
+    <div class="page" id="page-bookings">
+      <div class="container">
+        <h1 style="font-size:1.5rem;margin-bottom:16px;">Мои записи</h1>
+        <div id="myBookingsList"></div>
+        <div id="myBookingsEmpty" class="empty-state">
+          <p>У вас пока нет броней</p>
+          <button class="btn btn-primary mt-3" id="goCatalog">В каталог</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Профиль -->
+    <div class="page" id="page-profile">
+      <div class="container">
+        <h1 style="font-size:1.5rem;margin-bottom:16px;">Профиль</h1>
+        <div class="settings-group">
+          <div class="settings-item">
+            <span>Внешний вид</span>
+          </div>
+          <div class="settings-item">
+            <span>Тёмная тема</span>
+            <div class="toggle on" id="themeToggle" role="switch" aria-checked="true" tabindex="0"></div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-item">
+            <span>Уведомления</span>
+            <div class="toggle" id="notifToggle" role="switch" aria-checked="false" tabindex="0"></div>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-item">
+            <span>Язык</span>
+            <span class="text-muted">Русский</span>
+          </div>
+        </div>
+        <div class="mt-4" style="display:flex;flex-direction:column;gap:10px;">
+          <a href="graphics.html" class="btn btn-secondary w-full">Графика и анимация</a>
+          <a href="modules.html" class="btn btn-secondary w-full">Модули</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Нижняя навигация -->
+    <nav class="bottom-nav" role="navigation" aria-label="Основная навигация">
+      <button class="bottom-nav-item active" data-page="catalog" aria-label="Каталог">
+        <span style="font-size:20px;">🎬</span>
+        <span>Каталог</span>
+      </button>
+      <button class="bottom-nav-item" data-page="search" aria-label="Поиск">
+        <span style="font-size:20px;">🔍</span>
+        <span>Поиск</span>
+      </button>
+      <button class="bottom-nav-item" data-page="bookings" aria-label="Мои записи">
+        <span style="font-size:20px;">🎫</span>
+        <span>Мои записи</span>
+        <span class="badge hidden" id="bookingsBadge">0</span>
+      </button>
+      <button class="bottom-nav-item" data-page="profile" aria-label="Профиль">
+        <span style="font-size:20px;">👤</span>
+        <span>Профиль</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Диалог -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal" role="dialog" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Отменить бронь?</h3>
+      <p class="text-muted mt-2">Это действие нельзя отменить</p>
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-secondary" id="modalNo" style="flex:1;">Нет</button>
+        <button class="btn btn-primary" id="modalYes" style="flex:1;">Да</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Снекбар -->
+  <div class="snackbar" id="snackbar">
+    <span id="snackbarText"></span>
+    <button class="btn-ghost" id="snackbarAction" style="color:#f5c518;padding:0;min-height:auto;"></button>
+  </div>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

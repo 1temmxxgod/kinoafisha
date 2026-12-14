@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Киноафиша — Модули</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .tab-content { display: none; padding: 16px; }
+    .tab-content.active { display: block; }
+    .filter-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .filter-row input, .filter-row select { width: 100%; min-width: 0; }
+    .review-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+    .booking-step { display: none; }
+    .booking-step.active { display: block; }
+    .history-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; background: var(--bg-card); border-radius: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .status { font-size: 12px; padding: 4px 8px; border-radius: 12px; }
+    .status-confirmed { background: rgba(70,211,105,0.2); color: #46d369; }
+    .status-cancelled { background: rgba(229,9,20,0.2); color: #e50914; }
+    .status-pending { background: rgba(245,197,24,0.2); color: #f5c518; }
+    .api-card { background: var(--bg-card); padding: 16px; border-radius: 12px; margin-top: 12px; }
+    .queue-item { padding: 10px; background: #222; border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
+
+    .mod-header {
+      background: var(--bg-card);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .mod-header-left { flex: 1; min-width: 0; }
+    .mod-header h1 { font-size: 1.15rem; color: var(--primary); margin: 0; }
+    .mod-header .links { font-size: 12px; margin-top: 2px; }
+    .mod-title {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .burger {
+      width: 44px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .burger span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--text);
+      border-radius: 1px;
+      transition: transform 0.25s, opacity 0.25s;
+    }
+    .burger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .burger.open span:nth-child(2) { opacity: 0; }
+    .burger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .side-menu {
+      max-height: 0;
+      overflow: hidden;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      transition: max-height 0.3s ease;
+    }
+    .side-menu.open {
+      max-height: 360px;
+    }
+    .side-menu-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 14px 20px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      min-height: 48px;
+    }
+    .side-menu-item:last-child { border-bottom: none; }
+    .side-menu-item.active {
+      color: var(--primary);
+      font-weight: 600;
+      background: rgba(229, 9, 20, 0.08);
+    }
+    .side-menu-item:active {
+      background: rgba(229, 9, 20, 0.15);
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-banner" id="offlineBanner">Вы офлайн. Данные сохранятся и отправятся позже</div>
+  
+  <div class="mod-header">
+    <div class="mod-header-left">
+      <h1>Киноафиша — Модули</h1>
+      <div class="links">
+        <a href="index.html">← Главная</a> · <a href="graphics.html">Графика</a>
+      </div>
+      <div class="mod-title" id="currentTabTitle">Поиск</div>
+    </div>
+    <button class="burger" id="burgerBtn" aria-label="Меню разделов">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+
+  <div class="side-menu" id="sideMenu">
+    <button class="side-menu-item active" data-tab="search">Поиск</button>
+    <button class="side-menu-item" data-tab="card">Карточка</button>
+    <button class="side-menu-item" data-tab="booking">Бронь</button>
+    <button class="side-menu-item" data-tab="history">История</button>
+    <button class="side-menu-item" data-tab="reviews">Отзывы</button>
+    <button class="side-menu-item" data-tab="api">API</button>
+    <button class="side-menu-item" data-tab="offline">Офлайн</button>
+  </div>
+
+  <div class="container" style="padding-top:0;">
+    <!-- Вкладка 1: Поиск -->
+    <div class="tab-content active" id="tab-search">
+      <div class="filter-row">
+        <input type="text" id="searchInput" placeholder="Название фильма...">
+        <select id="categoryFilter">
+          <option value="">Все категории</option>
+          <option value="Фантастика">Фантастика</option>
+          <option value="Драма">Драма</option>
+          <option value="Комедия">Комедия</option>
+          <option value="Мультфильм">Мультфильм</option>
+          <option value="Боевик">Боевик</option>
+          <option value="Ужасы">Ужасы</option>
+        </select>
+        <input type="number" id="minRating" placeholder="Мин. рейтинг" min="0" max="5" step="0.1" style="max-width:110px;">
+        <button class="btn btn-secondary" id="resetFilters">Сбросить</button>
+      </div>
+      <div id="searchResults" class="movie-list"></div>
+      <div id="searchEmpty" class="empty-state hidden">
+        <p>Ничего не найдено</p>
+        <button class="btn btn-primary mt-3" id="emptyReset">Сбросить фильтры</button>
+      </div>
+    </div>
+
+    <!-- Вкладка 2: Карточка -->
+    <div class="tab-content" id="tab-card">
+      <button class="btn btn-ghost mb-3" id="backToSearch">← Назад к списку</button>
+      <div id="cardDetail">
+        <p class="text-muted">Выберите фильм в поиске</p>
+      </div>
+    </div>
+
+    <!-- Вкладка 3: Бронирование -->
+    <div class="tab-content" id="tab-booking">
+      <div class="step-indicator">
+        <div class="step-dot active" data-step="1"></div>
+        <div class="step-dot" data-step="2"></div>
+        <div class="step-dot" data-step="3"></div>
+      </div>
+      <div class="booking-step active" id="step1">
+        <h3 class="mb-3">Параметры сеанса</h3>
+        <label class="text-muted">Фильм</label>
+        <select id="bookMovie" class="mb-3"></select>
+        <label class="text-muted">Дата</label>
+        <input type="date" id="bookDate" class="mb-3">
+        <label class="text-muted">Количество билетов</label>
+        <input type="number" id="bookQty" min="1" max="10" value="1" class="mb-3">
+        <p id="step1Error" class="text-muted" style="color:#e50914;"></p>
+        <button class="btn btn-primary w-full" id="toStep2">Далее</button>
+      </div>
+      <div class="booking-step" id="step2">
+        <h3 class="mb-3">Ваши данные</h3>
+        <label class="text-muted">Имя</label>
+        <input type="text" id="bookName" class="mb-3" placeholder="Как вас зовут">
+        <label class="text-muted">Телефон</label>
+        <input type="tel" id="bookPhone" class="mb-3" placeholder="+7 900 000-00-00">
+        <p id="step2Error" style="color:#e50914;"></p>
+        <div class="flex gap-2">
+          <button class="btn btn-secondary" id="backStep1">Назад</button>
+          <button class="btn btn-primary" id="toStep3" style="flex:1;">Далее</button>
+        </div>
+      </div>
+      <div class="booking-step" id="step3">
+        <h3 class="mb-3">Подтверждение</h3>
+        <div class="card mb-3" id="bookingSummary"></div>
+        <div class="flex gap-2">
+          <button class="btn btn-secondary" id="backStep2">Назад</button>
+          <button class="btn btn-primary" id="confirmBooking" style="flex:1;">Подтвердить</button>
+        </div>
+      </div>
+      <div id="bookingSuccess" class="hidden text-center">
+        <h3 style="color:var(--success);">Бронь создана!</h3>
+        <p class="mt-2">Номер: <strong id="bookingNumber"></strong></p>
+        <button class="btn btn-primary mt-3" id="newBooking">Новая бронь</button>
+      </div>
+    </div>
+
+    <!-- Вкладка 4: История -->
+    <div class="tab-content" id="tab-history">
+      <h3 class="mb-3">Мои брони</h3>
+      <div id="historyList"></div>
+      <div id="historyEmpty" class="empty-state">Пока нет броней</div>
+    </div>
+
+    <!-- Вкладка 5: Отзывы -->
+    <div class="tab-content" id="tab-reviews">
+      <div class="card mb-3">
+        <p>Средний рейтинг: <span class="stars" id="avgRating">★★★★☆</span> <span id="avgNumber">4.5</span></p>
+      </div>
+      <h3 class="mb-2">Оставить отзыв</h3>
+      <label class="text-muted">Оценка</label>
+      <select id="reviewScore" class="mb-2">
+        <option value="5">5 — Отлично</option>
+        <option value="4">4 — Хорошо</option>
+        <option value="3">3 — Нормально</option>
+        <option value="2">2 — Плохо</option>
+        <option value="1">1 — Ужасно</option>
+      </select>
+      <label class="text-muted">Текст отзыва</label>
+      <textarea id="reviewText" rows="3" class="mb-2" placeholder="Напишите впечатления..."></textarea>
+      <label class="text-muted">Фото (опционально)</label>
+      <input type="file" id="reviewPhoto" accept="image/*" class="mb-3">
+      <button class="btn btn-primary w-full mb-4" id="submitReview">Отправить</button>
+      <h3 class="mb-2">Отзывы</h3>
+      <div id="reviewsList"></div>
+    </div>
+
+    <!-- Вкладка 6: API -->
+    <div class="tab-content" id="tab-api">
+      <h3 class="mb-3">Интеграция с API</h3>
+      <p class="text-muted mb-3">Загружаем актуальный курс доллара и погоду (демо)</p>
+      <button class="btn btn-primary" id="loadApi">Загрузить данные</button>
+      <div id="apiStatus" class="mt-3 text-muted"></div>
+      <div id="apiResult" class="api-card hidden"></div>
+    </div>
+
+    <!-- Вкладка 7: Офлайн -->
+    <div class="tab-content" id="tab-offline">
+      <h3 class="mb-3">Офлайн-режим</h3>
+      <p class="text-muted mb-3">При отсутствии сети брони сохраняются в очередь и отправляются позже.</p>
+      <button class="btn btn-primary mb-3" id="createOfflineBooking">Создать бронь (тест офлайн)</button>
+      <h4 class="mb-2">Очередь синхронизации</h4>
+      <div id="syncQueue"></div>
+      <div id="queueEmpty" class="text-muted">Очередь пуста</div>
+      <button class="btn btn-secondary mt-3" id="forceSync">Синхронизировать сейчас</button>
+    </div>
+  </div>
+
+  <script src="js/modules.js"></script>
+</body>
+</html>
